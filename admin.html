@@ -31,7 +31,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-[#78726A] mb-1">TANGGAL HARI INI (DD/MM/YYYY)</label>
-                        <input type="text" id="tanggal" placeholder="22/10/2026" maxlength="10" class="w-full bg-[#F5F0E6] border border-[#E3DCD0] rounded-lg p-2.5 text-sm font-semibold text-[#33312E] focus:outline-none focus:ring-2 focus:ring-[#8C7A6B]" required>
+                        <input type="text" id="tanggal" placeholder="01/12/2026" maxlength="10" class="w-full bg-[#F5F0E6] border border-[#E3DCD0] rounded-lg p-2.5 text-sm font-semibold text-[#33312E] focus:outline-none focus:ring-2 focus:ring-[#8C7A6B]" required>
                     </div>
                 </div>
             </div>
@@ -39,7 +39,7 @@
             <!-- ACUAN DATA SEBELUMNYA -->
             <div class="bg-[#FAF7F2] p-4 rounded-xl border border-[#E8E1D5] space-y-3">
                 <div class="flex items-center justify-between">
-                    <h2 class="text-xs font-extrabold text-[#6B5B7B] uppercase tracking-wider">DATA ACUAN AWAL BULAN (<span id="disp_month_code">10/2026</span>)</h2>
+                    <h2 class="text-xs font-extrabold text-[#6B5B7B] uppercase tracking-wider">DATA ACUAN AWAL BULAN (<span id="disp_month_code">12/2026</span>)</h2>
                     <span class="text-[10px] bg-[#EFEAE1] px-2 py-0.5 rounded text-[#78726A] font-semibold">Otomatis Terakumulasi</span>
                 </div>
                 <div class="grid grid-cols-3 gap-3 text-center">
@@ -166,7 +166,7 @@
     <script>
         let existingData = { 
             cs_name: "MARVELL TANGERANG", 
-            active_month: "10/2026",
+            active_month: "12/2026",
             months: {
                 "10/2026": {
                     initial_baseline: { leads: 735, closing: 335, omzet: 1120680586 },
@@ -177,19 +177,24 @@
 
         let activePrevL = 0, activePrevC = 0, activePrevO = 0;
 
+        // Bulan yang di-reset ke 0 mulai tanggal 01 (selain 10/2026 dan 11/2026)
+        function isResetFromDayOne(mKey) {
+            return mKey !== "10/2026" && mKey !== "11/2026";
+        }
+
         function formatRupiah(num) {
             return 'Rp' + num.toLocaleString('id-ID');
         }
 
         function extractMonthKey(dateStr) {
-            if (!dateStr || dateStr.length < 8) return existingData.active_month || '10/2026';
+            if (!dateStr || dateStr.length < 8) return existingData.active_month || '12/2026';
             const parts = dateStr.split('/');
             if (parts.length === 3) {
                 const month = parts[1].padStart(2, '0');
                 const year = parts[2];
                 return `${month}/${year}`;
             }
-            return existingData.active_month || '10/2026';
+            return existingData.active_month || '12/2026';
         }
 
         fetch('data.json?v=' + Date.now())
@@ -291,7 +296,6 @@
             }
         };
 
-        // --- FUNGSI RECALCULATE LOGIKA PRESISI --- //
         function recalculateBaseline() {
             const inputDate = document.getElementById('tanggal').value.trim();
             const mKey = extractMonthKey(inputDate);
@@ -301,13 +305,14 @@
 
             const dateParts = inputDate.split('/');
             const dayNum = dateParts.length > 0 ? parseInt(dateParts[0]) : 1;
+            const resetFromOne = isResetFromDayOne(mKey);
 
             let cumL = 0;
             let cumC = 0;
             let cumO = 0;
 
-            if (dayNum === 1) {
-                // TANGGAL 01: Tarik seluruh data akumulasi dari bulan sebelumnya
+            if (dayNum === 1 && !resetFromOne) {
+                // Bulan lama (seperti 11/2026): tarik akumulasi akhir bulan sebelumnya saat tanggal 01
                 const parts = mKey.split('/');
                 let curMonth = parseInt(parts[0]);
                 let curYear = parseInt(parts[1]);
@@ -333,13 +338,16 @@
                         });
                     }
                 }
+            } else if (dayNum === 1 && resetFromOne) {
+                // Mulai 12/2026 dst: tanggal 01 langsung reset ke 0
+                cumL = 0;
+                cumC = 0;
+                cumO = 0;
             } else {
-                // TANGGAL 02 S/D AKHIR BULAN: 
-                // Baseline awal bulan di-reset 0, lalu hitung akumulasi riwayat tanggal-tanggal sebelumnya di bulan ini
+                // Tanggal 02 s/d akhir bulan
                 if (existingData.months[mKey]) {
                     const mData = existingData.months[mKey];
                     
-                    // Khusus bulan Oktober (10/2026) mempertahankan baseline awal
                     if (mKey === "10/2026") {
                         cumL = mData.initial_baseline?.leads || 0;
                         cumC = mData.initial_baseline?.closing || 0;
@@ -349,10 +357,9 @@
                     if (mData.history && mData.history.length > 0) {
                         mData.history.forEach(item => {
                             if (inputDate && item.tanggal !== inputDate && item.tanggal < inputDate) {
-                                // Untuk bulan Nov+, jangan sertakan data tanggal 01 saat di tanggal 02+
                                 const itemDay = parseInt(item.tanggal.split('/')[0]) || 1;
-                                if (mKey !== "10/2026" && itemDay === 1) {
-                                    // Abaikan tanggal 1
+                                if (mKey === "11/2026" && itemDay === 1) {
+                                    // Abaikan tanggal 1 di 11/2026 saat tanggal 2+
                                 } else {
                                     cumL += parseInt(item.leads_today) || 0;
                                     cumC += parseInt(item.closing_today) || 0;
@@ -481,9 +488,11 @@
 
             const dateParts = dateStr.split('/');
             const dayNum = dateParts.length > 0 ? parseInt(dateParts[0]) : 1;
+            const resetFromOne = isResetFromDayOne(mKey);
             
-            // Simpan initial_baseline ke data.json jika tanggal 1
-            if (dayNum === 1) {
+            if (dayNum === 1 && resetFromOne) {
+                existingData.months[mKey].initial_baseline = { leads: 0, closing: 0, omzet: 0 };
+            } else if (dayNum === 1 && !resetFromOne) {
                 const parts = mKey.split('/');
                 let curMonth = parseInt(parts[0]) - 1;
                 let curYear = parseInt(parts[1]);
@@ -504,7 +513,7 @@
                     }
                     existingData.months[mKey].initial_baseline = { leads: pL, closing: pC, omzet: pO };
                 }
-            } else if (mKey !== "10/2026") {
+            } else if (mKey === "11/2026") {
                 existingData.months[mKey].initial_baseline = { leads: 0, closing: 0, omzet: 0 };
             }
 
