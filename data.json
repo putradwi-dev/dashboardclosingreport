@@ -1,6 +1,6 @@
 {
     "cs_name": "MARVELL TANGERANG",
-    "active_month": "11/2026",
+    "active_month": "12/2026",
     "months": {
         "10/2026": {
             "initial_baseline": {
@@ -239,6 +239,21 @@
                     "leads_today": 22,
                     "closing_today": 26,
                     "omzet_today": 98452000
+                }
+            ]
+        },
+        "12/2026": {
+            "initial_baseline": {
+                "leads": 0,
+                "closing": 0,
+                "omzet": 0
+            },
+            "history": [
+                {
+                    "tanggal": "01/12/2026",
+                    "leads_today": 1,
+                    "closing_today": 1,
+                    "omzet_today": 1222
                 }
             ]
         }
