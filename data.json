@@ -248,7 +248,14 @@
                 "closing": 0,
                 "omzet": 0
             },
-            "history": []
+            "history": [
+                {
+                    "tanggal": "01/12/2026",
+                    "leads_today": 26,
+                    "closing_today": 12,
+                    "omzet_today": 89585466
+                }
+            ]
         }
     }
 }
