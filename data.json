@@ -296,6 +296,12 @@
                     "leads_today": 48,
                     "closing_today": 20,
                     "omzet_today": 60149000
+                },
+                {
+                    "tanggal": "10/12/2026",
+                    "leads_today": 45,
+                    "closing_today": 16,
+                    "omzet_today": 78763000
                 }
             ]
         }
